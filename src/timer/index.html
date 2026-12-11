@@ -47,7 +47,8 @@
       </div>
     </div>
 
-    <div class="dots" id="dots"></div>
+    <div class="stamps" id="dots" aria-hidden="true"></div>
+    <div class="cycle" id="cycle"></div>
 
     <div class="controls">
       <button class="ghost" id="reset" title="Reset">↺</button>
@@ -57,6 +58,7 @@
 
     <div class="music">
       <button id="spot">🎧 Spotify</button>
+      <button id="tallyBtn" title="Your tally"></button>
     </div>
     <div class="msg" id="msg"></div>
 
@@ -93,6 +95,29 @@
     </div>
   </main>
 
+  <section id="tallyCard" hidden aria-label="Your tally">
+    <div class="tc-top">
+      <h2>Your tally</h2>
+      <button id="tallyClose" aria-label="Close">×</button>
+    </div>
+    <div class="tc-hero">
+      <div class="tc-rank" id="tcRank"></div>
+      <div class="tc-big"><b id="tcToday">0</b><span id="tcTodayWord">sessions today</span></div>
+      <div class="tc-sub" id="tcSub"></div>
+    </div>
+    <div class="tc-label">Today's stamp card</div>
+    <div class="tc-cardbox" id="tcStamps"></div>
+    <div class="tc-stats">
+      <div><b id="tcStreak">0</b><span>🔥 day streak</span></div>
+      <div><b id="tcBest">0</b><span>🏆 best day</span></div>
+      <div><b id="tcTotal">0</b><span>🍅 all time</span></div>
+    </div>
+    <div class="tc-label">This week</div>
+    <div class="tc-week" id="tcWeek"></div>
+    <div class="tc-next" id="tcNext"></div>
+    <button class="link" id="tallyReset" type="button">reset tally</button>
+  </section>
+
   <section id="settings" hidden>
     <h3>Timer</h3>
     <label class="row">Focus <span><input type="number" id="focusMin" min="1" max="180"> min</span></label>
@@ -100,6 +125,7 @@
     <label class="row">Long break <span><input type="number" id="longMin" min="1" max="120"> min</span></label>
     <label class="row">Long break every <span><input type="number" id="longEvery" min="2" max="12"> rounds</span></label>
     <label class="row">Start next round by itself <input type="checkbox" id="autoStart"></label>
+    <button class="wide" id="classic" type="button">Use the classic Pomodoro (25 · 5 · 15, long break after 4)</button>
     <label class="row">Alarm sound when a round ends <input type="checkbox" id="alarmSound"></label>
     <label class="row">Character size <input type="range" id="petScale" min="0.5" max="2.5" step="0.1"></label>
 

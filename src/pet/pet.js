@@ -283,7 +283,7 @@
     }
     if (e.type === 'phase-end') {
       act('jumping', 3300);
-      say(e.from === 'focus' ? char.lines.focusDone : char.lines.breakDone, 4000);
+      say(e.setDone ? 'A full set!! Long break time ⭐' : e.from === 'focus' ? char.lines.focusDone : char.lines.breakDone, 4000);
     }
   });
   window.api.onState(applyState);

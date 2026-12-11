@@ -64,11 +64,39 @@ Either way, your settings, to-do list and Spotify connection are kept.
 - **Start / Pause / Resume**: the big button, or press the space bar.
 - **↺** resets the current round. **⏭** skips to the next one.
 - **Focus / Short break / Long break** tabs jump straight to that kind of round.
-- The dots show how many focus rounds you've done toward the next long break.
+- The **stamps** under the timer show where you are in the set: each finished focus session stamps a little tomato, and the line underneath says which session you're on.
 - When a round ends, a soft chime plays and a desktop notification pops up. You can turn the chime off in ⚙ (**Alarm sound when a round ends**).
 - **□** at the top right makes the window fill the screen, with everything bigger. Click it again to go back to the small window.
 - **Drag the bottom-right corner** to make the window any size you like, which gives the lists more room. Pomo remembers the size. Double-click the corner to go back to the standard size.
 - **⚙** opens settings: how long each round is, how many rounds before a long break, whether the next round starts by itself, and Spotify.
+
+### The classic Pomodoro pattern
+
+Pomo follows the classic setup out of the box:
+
+| | Length |
+| --- | --- |
+| Focus session | 25 minutes |
+| Short break (after sessions 1, 2 and 3) | 5 minutes |
+| Long break (after session 4) | 15 minutes |
+
+So one full set is four focus sessions with three short breaks between them, then a long break, and the pattern starts again. Every number can be changed in ⚙ (many people prefer a 20 or 30 minute long break). If you've changed things and want the standard back, click **Use the classic Pomodoro** in ⚙.
+
+If you close Pomo partway through a set and open it again the same day, it carries on from where you were.
+
+### Your tally
+
+<img src="docs/tally.png" width="230" alt="The tally card">
+
+Every focus session you finish is counted. The **🍅 today** button next to Spotify shows today's count and your streak, and gives a little burst of tomatoes each time you finish one. Click it for the full card:
+
+- **Today's stamp card:** one tomato stamp per finished session, in rows of one set. Fill a row and it earns a ⭐.
+- **A title that grows through the day:** 🌱 Seedling, 🌿 Sprout, 🍅 Ripe tomato (a full set), 🧺 Harvest hero (two sets), 👑 Tomato royalty. The card tells you how many more you need for the next one.
+- **Day streak 🔥:** how many days in a row you've finished at least one session. A day that hasn't started yet doesn't break it.
+- **Best day 🏆** and **all time 🍅**.
+- **This week:** the last seven days as bars, with today highlighted.
+
+Only sessions you finish count. Skipping one with ⏭ doesn't earn a stamp. The tally is saved on your computer and survives restarts and updates. **reset tally** at the bottom of the card wipes it, and asks you to click twice so it can't happen by accident.
 
 ### The to-do list
 
@@ -340,6 +368,7 @@ src/task-sources.js  task lists from Todoist and Notion (and completing Todoist 
 src/calendar-source.js  read-only events from a calendar's private link
 src/google-calendar.js  Google sign-in: read, add and delete calendar events
 src/mac-update.js     how the Mac app downloads a new version and swaps itself
+src/tally.js          the tally: sessions per day, streak, titles
 src/characters/      one .js and one .css per character
 src/pet/             how a character behaves (shared by the screen overlay and the timer window)
 src/timer/           the timer window

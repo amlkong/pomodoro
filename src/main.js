@@ -5,6 +5,7 @@ const spotify = require('./spotify');
 const taskSources = require('./task-sources');
 const calendarSource = require('./calendar-source');
 const googleCal = require('./google-calendar');
+const tally = require('./tally');
 
 const DEFAULTS = {
   focusMin: 25,
@@ -34,6 +35,7 @@ const DEFAULTS = {
   winW: 0, // window size chosen by dragging its corner; 0 = the automatic size
   winH: 0,
   tasks: [], // { id, text, done }
+  stats: { days: {}, total: 0 }, // the tally of finished focus sessions, day by day
 };
 const DURATION_KEY = { focus: 'focusMin', short: 'shortMin', long: 'longMin' };
 
@@ -60,9 +62,10 @@ function loadSettings() {
   try {
     settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) };
     if (!Array.isArray(settings.tasks)) settings.tasks = [];
+    settings.stats = tally.clean(settings.stats);
     settings.petScale = Math.min(2.5, Math.max(0.5, Number(settings.petScale) || 1));
   } catch {
-    settings = { ...DEFAULTS, tasks: [] };
+    settings = { ...DEFAULTS, tasks: [], stats: tally.clean(null) };
   }
 }
 
@@ -134,7 +137,7 @@ function writeSecret(key, value) {
 }
 
 function publicState() {
-  const { spotifyRefresh, todoistToken, notionToken, calendarLink, googleClientSecret, googleRefresh, ...safeSettings } = settings;
+  const { spotifyRefresh, todoistToken, notionToken, calendarLink, googleClientSecret, googleRefresh, stats, ...safeSettings } = settings;
   return {
     ...state,
     settings: safeSettings,
@@ -145,6 +148,7 @@ function publicState() {
     // what Pomo is allowed to change in the other apps right now
     can: { todoistWrite: Boolean(settings.todoistSync && todoistToken), calendarWrite: googleCal.isConnected() },
     customSize: Boolean(settings.winW && settings.winH),
+    tally: tally.summarize(stats, new Date(), settings.longEvery),
     maximized: Boolean(restoreBounds),
     update,
     updateStatus,
@@ -202,7 +206,12 @@ function finishPhase(skipped) {
       ? (next === 'long' ? 'You earned a long one. Go stretch!' : 'Take a few minutes. Grab some water.')
       : 'Ready for another round? You got this.';
     if (Notification.isSupported()) new Notification({ title, body, silent: false }).show();
-    petEvent({ type: 'phase-end', from: was, to: next });
+    if (was === 'focus') {
+      // one more for the tally, saved straight away so it survives a restart
+      tally.record(settings.stats, lengthMs);
+      saveSettings();
+    }
+    petEvent({ type: 'phase-end', from: was, to: next, setDone: was === 'focus' && next === 'long' });
     if (was === 'focus') logFocusRound(lengthMs);
   }
   syncMusic();
@@ -541,6 +550,13 @@ function registerIpc() {
     broadcast();
   });
 
+  // wipes the tally (the window asks "are you sure?" first)
+  ipcMain.on('tally:reset', () => {
+    settings.stats = tally.clean(null);
+    saveSettings();
+    broadcast();
+  });
+
   ipcMain.on('tasks:clearDone', () => {
     settings.tasks = settings.tasks.filter((t) => !t.done);
     tasksChanged();
@@ -764,6 +780,8 @@ app.whenReady().then(() => {
     onRefreshToken: writeRefreshToken,
   });
   initGoogle();
+  // carry on today's set where it left off, so closing Pomo mid-set doesn't restart the count
+  state.completed = tally.summarize(settings.stats, new Date(), settings.longEvery).today;
   setPhase('focus');
   registerIpc();
   createTimerWindow();

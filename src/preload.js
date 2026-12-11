@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('api', {
   resizeWindow: send('win:resize'),
   resizeWindowEnd: send('win:resizeEnd'),
   resetWindowSize: send('win:resetSize'),
+  resetTally: send('tally:reset'),
   completeSource: (which, id) => ipcRenderer.invoke('sources:complete', which, id),
   petHover: send('pet:hover'),
   minimize: send('win:minimize'),

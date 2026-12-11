@@ -12,6 +12,114 @@ let miniChar = '';
 let current = null;
 let settingsFilled = false;
 let tasksKey = '';
+
+// a little hand-stamped tomato, used for the tally
+const TOMATO = '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="14" rx="9.5" ry="8.4" fill="#ff6b5e"/><ellipse cx="8.4" cy="10.6" rx="2.6" ry="1.5" fill="#fff" opacity=".4" transform="rotate(-28 8.4 10.6)"/><path d="M12 7.2 C10 4.6 7.4 5.2 6.2 6.4 C8.4 6.5 10 7.9 12 7.9 C14 7.9 15.6 6.5 17.800 6.400 C16.600 5.200 14 4.600 12 7.200Z" fill="#4fb36a"/><path d="M12 7.6 C11.3 5.2 12 3.4 12.900 2.600 C13.300 4.300 13.300 6 12 7.600Z" fill="#3d9a57"/><circle cx="9.200" cy="13.600" r="1.150" fill="#3a2320"/><circle cx="14.800" cy="13.600" r="1.150" fill="#3a2320"/><path d="M10 16.300 Q12 18.300 14 16.300" fill="none" stroke="#3a2320" stroke-width="1.100" stroke-linecap="round"/></svg>';
+const TILTS = [-9, 6, -4, 11, -12, 3, 8, -6]; // each stamp lands a little crooked, like a real one
+const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : Math.min(n % 10, 4) % 4] || 'th'}`;
+const hoursMinutes = (m) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ''}`.trim() : `${m}m`);
+
+// ---------- the tally ----------
+let tallyKey = '';
+let tallySeen = null; // today's count last time we looked, to spot a new stamp
+function renderTally(t, every) {
+  if (!t) return;
+  $('tallyBtn').textContent = t.streak > 1 ? `🍅 ${t.today} today · 🔥 ${t.streak}` : `🍅 ${t.today} today`;
+  $('tallyBtn').classList.toggle('on', t.today > 0);
+
+  // a session just finished: make a little fuss
+  const gained = tallySeen !== null && t.today > tallySeen;
+  tallySeen = t.today;
+  if (gained) celebrate();
+
+  const key = JSON.stringify([t, every]);
+  if (key === tallyKey) return;
+  tallyKey = key;
+
+  $('tcRank').textContent = `${t.rank.emoji} ${t.rank.name}`;
+  $('tcToday').textContent = t.today;
+  $('tcTodayWord').textContent = t.today === 1 ? 'session today' : 'sessions today';
+  $('tcSub').textContent = t.today ? `${hoursMinutes(t.minutesToday)} of focus · ${t.rank.cheer}` : t.rank.cheer;
+  $('tcStreak').textContent = t.streak;
+  $('tcBest').textContent = t.best;
+  $('tcTotal').textContent = t.total;
+  $('tcNext').textContent = t.rank.next
+    ? `${t.rank.next.at - t.today} more today to become a ${t.rank.next.name}`
+    : 'You have reached the top title for today. Take a bow.';
+
+  // today's stamp card: rows of one set each, with a star for every full row
+  const box = $('tcStamps');
+  box.textContent = '';
+  const rows = Math.max(1, Math.ceil((t.today + 1) / every));
+  for (let r = 0; r < rows; r++) {
+    const row = document.createElement('div');
+    row.className = 'tc-row';
+    for (let i = 0; i < every; i++) {
+      const n = r * every + i;
+      const slot = document.createElement('i');
+      if (n < t.today) {
+        slot.className = n === t.today - 1 && gained ? 'on fresh' : 'on';
+        slot.innerHTML = TOMATO;
+        slot.style.setProperty('--tilt', `${TILTS[n % TILTS.length]}deg`);
+      }
+      row.append(slot);
+    }
+    const star = document.createElement('span');
+    const full = (r + 1) * every <= t.today;
+    star.className = full ? 'star on' : 'star';
+    star.textContent = '⭐';
+    star.title = full ? 'A full set!' : `Finish ${every} in this row to earn the star`;
+    row.append(star);
+    box.append(row);
+  }
+
+  // the last seven days as little bars
+  const week = $('tcWeek');
+  week.textContent = '';
+  const top = Math.max(1, ...t.week.map((d) => d.count));
+  for (const d of t.week) {
+    const col = document.createElement('div');
+    col.className = d.isToday ? 'day today' : 'day';
+    col.title = `${d.count} session${d.count === 1 ? '' : 's'}`;
+    const num = document.createElement('span');
+    num.className = 'n';
+    num.textContent = d.count || '';
+    const bar = document.createElement('span');
+    bar.className = d.count ? 'bar' : 'bar none';
+    bar.style.height = `${d.count ? Math.max(12, Math.round((d.count / top) * 100)) : 6}%`;
+    const name = document.createElement('span');
+    name.className = 'd';
+    name.textContent = d.label;
+    col.append(num, bar, name);
+    week.append(col);
+  }
+}
+
+// a small burst of tomatoes and sparkles from the tally button
+function celebrate() {
+  const from = $('tallyBtn').getBoundingClientRect();
+  const bits = ['🍅', '✨', '⭐', '🍅', '✨', '🍅', '⭐', '✨'];
+  bits.forEach((ch, i) => {
+    const el = document.createElement('span');
+    el.className = 'burst';
+    el.textContent = ch;
+    const angle = (Math.PI * 2 * i) / bits.length + Math.random() * 0.5;
+    el.style.left = `${from.left + from.width / 2}px`;
+    el.style.top = `${from.top + from.height / 2}px`;
+    el.style.setProperty('--dx', `${Math.cos(angle) * (50 + Math.random() * 40)}px`);
+    el.style.setProperty('--dy', `${Math.sin(angle) * (50 + Math.random() * 40) - 30}px`);
+    document.body.append(el);
+    setTimeout(() => el.remove(), 1300);
+  });
+  $('tallyBtn').classList.remove('bump');
+  void $('tallyBtn').offsetWidth; // restart the animation
+  $('tallyBtn').classList.add('bump');
+}
+
+function showTally(show) {
+  $('tallyCard').hidden = !show;
+  if (show) $('tallyClose').focus();
+}
 let syncShown = null;
 let canShown = '';
 
@@ -64,14 +172,24 @@ function render(s) {
 
   mini.className = 'mini ' + (!s.running ? '' : s.phase === 'focus' ? 'sitting' : 'dancing');
 
-  // one dot per focus round until the next long break
+  // ---------- the cycle: one stamp per focus session until the long break ----------
   const every = s.settings.longEvery;
   const done = s.completed % every;
   const filled = s.completed > 0 && done === 0 && s.phase === 'long' ? every : done;
   const dots = $('dots');
   if (dots.children.length !== every) dots.innerHTML = '<i></i>'.repeat(every);
-  [...dots.children].forEach((d, i) => d.classList.toggle('on', i < filled));
-  dots.title = `${s.completed} focus round${s.completed === 1 ? '' : 's'} today`;
+  [...dots.children].forEach((d, i) => {
+    const on = i < filled;
+    if (on && !d.firstChild) { d.innerHTML = TOMATO; d.style.setProperty('--tilt', `${TILTS[i % TILTS.length]}deg`); }
+    if (!on && d.firstChild) d.textContent = '';
+    d.classList.toggle('on', on);
+    d.classList.toggle('next', i === filled && s.phase === 'focus');
+  });
+  $('cycle').textContent = s.phase === 'long' ? `Set of ${every} complete! Enjoy the long break`
+    : s.phase === 'short' ? `Short break · ${filled} of ${every} done`
+    : `Session ${Math.min(filled + 1, every)} of ${every} · long break after the ${ordinal(every)}`;
+
+  renderTally(s.tally, every);
 
   $('spot').classList.toggle('on', s.spotify.connected);
   $('spot').title = s.spotify.connected ? 'Open Spotify and start the music now' : 'Set up Spotify';
@@ -495,6 +613,28 @@ $('alarmSound').addEventListener('change', (e) => { if (e.target.checked) chime(
 $('max').onclick = () => window.api.maximize();
 $('update').onclick = () => window.api.applyUpdate();
 $('checkUpdates').onclick = () => window.api.checkUpdates();
+$('tallyBtn').onclick = () => showTally($('tallyCard').hidden);
+$('tallyClose').onclick = () => showTally(false);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showTally(false); });
+// resetting asks first: one click arms it, a second confirms
+$('tallyReset').onclick = (e) => {
+  const btn = e.currentTarget;
+  if (btn.dataset.armed) {
+    window.api.resetTally();
+    delete btn.dataset.armed;
+    btn.textContent = 'reset tally';
+    return;
+  }
+  btn.dataset.armed = '1';
+  btn.textContent = 'really wipe every stamp? click again';
+  setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'reset tally'; }, 4000);
+};
+// the classic pattern: 25 minutes of focus, 5 minute breaks, a 15 minute long break after the fourth
+$('classic').onclick = () => {
+  const classic = { focusMin: 25, shortMin: 5, longMin: 15, longEvery: 4 };
+  for (const [id, value] of Object.entries(classic)) $(id).value = value;
+  window.api.updateSettings(classic);
+};
 $('toggle').onclick = () => window.api.toggle();
 $('reset').onclick = () => window.api.reset();
 $('skip').onclick = () => window.api.skip();
